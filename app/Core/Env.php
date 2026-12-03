@@ -17,7 +17,12 @@ final class Env
         self::$loaded = true;
 
         if (!is_file($path) || !is_readable($path)) {
-            return;
+            $alt = dirname(__DIR__, 2) . '/.env';
+            if (is_file($alt) && is_readable($alt)) {
+                $path = $alt;
+            } else {
+                return;
+            }
         }
 
         $lines = file($path, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];

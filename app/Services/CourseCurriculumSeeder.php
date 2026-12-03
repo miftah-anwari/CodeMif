@@ -516,29 +516,31 @@ final class CourseCurriculumSeeder
             $stmt = $pdo->prepare('SELECT COUNT(*) FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? AND m.is_active=1 AND l.is_active=1');
             $stmt->execute([$course['id']]);
             $existingCount = (int)$stmt->fetchColumn();
+            $stmt = $pdo->prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? AND m.is_active=1 AND l.is_active=1 ORDER BY m.sort_order, m.id, l.sort_order, l.id');
+            $stmt->execute([$course['id']]);
+            $existingLessonIds = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+            $updateLesson = $pdo->prepare('UPDATE lessons SET title=?, slug=?, content_theory=?, code_example=?, code_language=?, code_explanation=?, exercise=?, project_task=? WHERE id=?');
+            $lessonCountToUpdate = min($existingCount, $targetCount);
+            for ($stageIndex = 0; $stageIndex < $lessonCountToUpdate; $stageIndex++) {
+                $lesson = $curriculum[$stageIndex];
+                $stage = $stageIndex + 1;
+                $slug = sprintf('tahap-%02d-%s', $stage, self::slugify($lesson[0]));
+                $updateLesson->execute([
+                    $lesson[0],
+                    $slug,
+                    $lesson[1],
+                    $lesson[2],
+                    $course['language'] ?: 'text',
+                    $lesson[3],
+                    $lesson[4],
+                    $lesson[5],
+                    $existingLessonIds[$stageIndex],
+                ]);
+            }
+
             if ($existingCount >= $targetCount) {
                 $pdo->commit();
                 return;
-            }
-
-            if ($targetCount === 50) {
-                $stmt = $pdo->prepare('SELECT l.id FROM lessons l JOIN modules m ON m.id=l.module_id WHERE m.course_id=? AND m.is_active=1 AND l.is_active=1 ORDER BY m.sort_order, m.id, l.sort_order, l.id');
-                $stmt->execute([$course['id']]);
-                $existingLessonIds = $stmt->fetchAll(\PDO::FETCH_COLUMN);
-                $updateLesson = $pdo->prepare('UPDATE lessons SET title=?, content_theory=?, code_example=?, code_language=?, code_explanation=?, exercise=?, project_task=? WHERE id=?');
-                for ($stageIndex = 0; $stageIndex < $existingCount; $stageIndex++) {
-                    $lesson = $curriculum[$stageIndex];
-                    $updateLesson->execute([
-                        $lesson[0],
-                        $lesson[1],
-                        $lesson[2],
-                        $course['language'] ?: 'text',
-                        $lesson[3],
-                        $lesson[4],
-                        $lesson[5],
-                        $existingLessonIds[$stageIndex],
-                    ]);
-                }
             }
 
             $stmt = $pdo->prepare('SELECT COALESCE(MAX(sort_order), 0) FROM modules WHERE course_id=?');
@@ -607,16 +609,14 @@ final class CourseCurriculumSeeder
         $targetSlugs = ['html-dasar', 'css-dasar', 'javascript-dasar', 'php-native-mysql', 'python-dasar'];
         if (!in_array($slug, $targetSlugs, true)) {
             $outline = self::OUTLINES[$slug] ?? self::genericOutline($course);
-            return array_map(
-                static function (array $lesson): array {
-                    [$title, $objective] = $lesson;
-                    $theory = "{$objective}\n\nPelajari konsep ini dengan menghubungkannya pada materi sebelumnya. Catat istilah penting, kerjakan latihan secara bertahap, lalu amati hasilnya. Jika hasil tidak sesuai, telusuri kembali langkah dan alasan di balik setiap keputusan.";
-                    $exercise = "Buat latihan kecil tentang {$title}. Tulis langkah pengerjaan, coba setidaknya satu kasus normal dan satu kasus batas, lalu jelaskan hasilnya dengan kata-katamu sendiri.";
-                    $project = "Tambahkan {$title} ke proyek akhir. Pastikan hasilnya berfungsi, mudah dipahami, dan tidak merusak bagian yang sudah dibuat.";
-                    return [$title, $theory, null, null, $exercise, $project];
-                },
-                $outline
-            );
+            $curriculum = [];
+            foreach ($outline as $stageIndex => $lesson) {
+                [$title, $objective] = $lesson;
+                $generated = self::buildLesson($language, $stageIndex + 1, $title, $objective);
+                $generated[0] = $title;
+                $curriculum[] = $generated;
+            }
+            return $curriculum;
         }
         $curriculum = [];
         if ($slug === 'python-dasar') {
@@ -649,13 +649,84 @@ final class CourseCurriculumSeeder
     private static function buildLesson(string $language, int $stage, string $title, string $objective): array
     {
         $lesson = htmlspecialchars($title, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        $jsLesson = json_encode($lesson, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $jsObjective = json_encode($objective, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $variant = ($stage - 1) % 10;
+
         $codeExample = match (true) {
-            $language === 'html' => "<section class=\"tahap-{$stage}\">\n  <h2>{$lesson}</h2>\n  <p>Bagian ini menjelaskan {$lesson} pada website mini.</p>\n  <a href=\"#latihan\">Lihat bagian latihan</a>\n</section>",
-            $language === 'css' => ".portfolio-card {\n  padding: 1.25rem;\n  border: 1px solid #d8e3dc;\n  border-radius: 1rem;\n  background: #ffffff;\n  color: #183b2c;\n}\n\n.portfolio-card h2 {\n  margin-top: 0;\n  font-size: clamp(1.25rem, 3vw, 2rem);\n}",
-            $language === 'javascript' => "const tahap = {$stage};\nconst judul = '{$lesson}';\nconst tujuan = '{$objective}';\n\nconsole.log(`Tahap \${tahap}: \${judul}`);\nconsole.log(tujuan);",
-            $language === 'php' => "<?php\n\$tahap = {$stage};\n\$judul = '{$lesson}';\n\$tujuan = '{$objective}';\n\necho '<article class=\"project-card\">';\necho '<h2>' . htmlspecialchars(\$judul, ENT_QUOTES, 'UTF-8') . '</h2>';\necho '<p>' . htmlspecialchars(\$tujuan, ENT_QUOTES, 'UTF-8') . '</p>';\necho '</article>';",
-            default => "judul = \"{$lesson}\"\ntujuan = \"{$objective}\"\nprint(f\"Tahap {$stage}: {judul}\")\nprint(tujuan)",
+            $language === 'html' => match ($variant) {
+                0 => "<article id=\"topik-{$stage}\">\n  <h1>{$lesson}</h1>\n  <p>{$objective}</p>\n</article>",
+                1 => "<nav aria-label=\"Navigasi tahap {$stage}\">\n  <a href=\"#materi\">Materi</a>\n  <a href=\"#latihan\">Latihan {$stage}</a>\n</nav>",
+                2 => "<figure>\n  <img src=\"latihan-{$stage}.jpg\" alt=\"Ilustrasi {$lesson}\">\n  <figcaption>{$objective}</figcaption>\n</figure>",
+                3 => "<section>\n  <h2>{$lesson}</h2>\n  <ol>\n    <li>Pahami tujuan</li>\n    <li>Kerjakan contoh</li>\n    <li>Uji hasil</li>\n  </ol>\n</section>",
+                4 => "<table>\n  <caption>{$lesson}</caption>\n  <thead>\n    <tr>\n      <th>Kasus</th>\n      <th>Input</th>\n      <th>Hasil</th>\n    </tr>\n  </thead>\n  <tbody>\n    <tr>\n      <td>{$stage}</td>\n      <td>Contoh</td>\n      <td>{$objective}</td>\n    </tr>\n  </tbody>\n</table>",
+                5 => "<form>\n  <label for=\"nama-{$stage}\">Nama</label>\n  <input id=\"nama-{$stage}\" name=\"nama\" required>\n  <button>Simpan tahap {$stage}</button>\n</form>",
+                6 => "<details>\n  <summary>{$lesson}</summary>\n  <p>{$objective}</p>\n</details>",
+                7 => "<blockquote>\n  <p>{$lesson}</p>\n  <footer>{$objective}</footer>\n</blockquote>",
+                8 => "<main>\n  <article>\n    <header>\n      <h2>{$lesson}</h2>\n    </header>\n    <p>{$objective}</p>\n    <footer>Tahap {$stage}</footer>\n  </article>\n</main>",
+                default => "<dialog open>\n  <h2>{$lesson}</h2>\n  <p>{$objective}</p>\n  <button>Oke</button>\n</dialog>",
+            },
+            $language === 'css' => match ($variant) {
+                0 => ".container-{$stage} { width: min(90%, 70rem); margin-inline: auto; }",
+                1 => ":root { --warna-tahap: #176b52; --radius-{$stage}: {$stage}px; }\n.tahap-{$stage} { color: var(--warna-tahap); border-radius: var(--radius-{$stage}); }",
+                2 => ".hero-{$stage} { display: grid; place-items: center; min-height: 45vh; padding: 2rem; text-align: center; background: linear-gradient(135deg, #dff3e5, white); }",
+                3 => ".grid-{$stage} { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; }
+.grid-{$stage} > * { min-width: 0; }",
+                4 => ".kartu-{$stage} { padding: 1.25rem; border: 1px solid #d7e2da; border-radius: 1rem; box-shadow: 0 10px 30px rgba(25,55,42,.08); }
+.kartu-{$stage}:hover { transform: translateY(-4px); }",
+                5 => ".tombol-{$stage} { padding: .75rem 1rem; border: 0; background: #176b52; color: white; cursor: pointer; }\n.tombol-{$stage}:focus-visible { outline: 3px solid #f4b942; }",
+                6 => ".form-{$stage} { display: grid; gap: .75rem; max-width: 32rem; }\n.form-{$stage} input { padding: .75rem; border: 1px solid #9bb0a3; }",
+                7 => "nav { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; padding: 1rem; background: rgba(255,255,255,.95); }
+nav a { text-decoration: none; }",
+                8 => "@media (max-width: 600px) { .layout-{$stage} { display: block; } .layout-{$stage} > * { margin-block: 1rem; } }",
+                default => "@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }\n:focus-visible { outline: 3px solid #3457d5; outline-offset: 3px; }",
+            },
+            $language === 'javascript' => match ($variant) {
+                0 => "const tahap{$stage} = {$stage};\nconst judul = {$jsLesson};\nconsole.log(`Tahap \${tahap{$stage}}: \${judul}`);",
+                1 => "const langkah = ['pahami', 'ketik', 'jalankan'];\nconst hasil = langkah.map((item, i) => `\${i + 1}. \${item}`).join('\\n');\nconsole.log(hasil);",
+                2 => "function cekTahap(nilai) {\n  if (typeof nilai !== 'number' || Number.isNaN(nilai)) return 'Input tidak valid';\n  return nilai >= {$stage} ? 'Lulus tahap' : 'Ulangi latihan';\n}\nconsole.log(cekTahap({$stage}));",
+                3 => "const data = [{nama: 'Ayu', nilai: {$stage}}, {nama: 'Budi', nilai: {$stage}-2}];\nconsole.log(data.reduce((a, b) => a.nilai >= b.nilai ? a : b));",
+                4 => "const daftar = ['HTML', 'CSS', 'JavaScript'];\nconsole.log(daftar.filter((item, i) => (i + {$stage}) % 2 === 0));",
+                5 => "const input = document.querySelector('#input-{$stage}');\ninput?.addEventListener('input', () => {\n  document.querySelector('#hasil-{$stage}').textContent = input.value.trim() || 'Masih kosong';\n});",
+                6 => "async function ambilMateri(url) {\n  const respon = await fetch(url);\n  if (!respon.ok) throw new Error('Materi tahap {$stage} gagal dimuat');\n  return respon.json();\n}",
+                7 => "const tema = localStorage.getItem('tema-{$stage}') ?? 'terang';\ndocument.documentElement.dataset.tema = tema;\nlocalStorage.setItem('tema-{$stage}', tema);",
+                8 => "document.querySelector('#form-{$stage}')?.addEventListener('submit', (event) => {\n  event.preventDefault();\n  console.log(Object.fromEntries(new FormData(event.currentTarget).entries()));\n});",
+                default => "function hitung(a, b = {$stage}) {\n  return { jumlah: a + b, kali: a * b, selisih: Math.abs(a - b) };\n}\nconsole.log(hitung(20));",
+            },
+            $language === 'php' => match ($variant) {
+                0 => "<?php\n\$tahap = {$stage};\n\$judul = {$jsLesson};\necho '<h1>Tahap ' . \$tahap . ': ' . htmlspecialchars(\$judul, ENT_QUOTES, 'UTF-8') . '</h1>';",
+                1 => "<?php\n\$daftar = ['Variabel', 'Kondisi', 'Perulangan'];\nforeach (\$daftar as \$nomor => \$materi) { echo '<p>' . (\$nomor + 1) . '. ' . htmlspecialchars(\$materi, ENT_QUOTES, 'UTF-8') . '</p>'; }",
+                2 => "<?php\n\$nilai = {$stage};\necho \$nilai >= 75 ? 'Tahap lulus' : 'Perlu latihan ulang';",
+                3 => "<?php\n\$siswa = [['nama' => 'Ayu', 'nilai' => {$stage}], ['nama' => 'Budi', 'nilai' => {$stage}-2]];\nusort(\$siswa, fn(\$a, \$b) => \$b['nilai'] <=> \$a['nilai']);\nforeach (\$siswa as \$row) echo htmlspecialchars(\$row['nama'], ENT_QUOTES, 'UTF-8') . '<br>';",
+                4 => "<?php\nfunction hitung(int \$a, int \$b = {$stage}): array { return ['jumlah' => \$a + \$b, 'kali' => \$a * \$b]; }\necho json_encode(hitung(20), JSON_UNESCAPED_UNICODE);",
+                5 => "<?php\n\$nama = trim(filter_input(INPUT_POST, 'nama', FILTER_SANITIZE_FULL_SPECIAL_CHARS) ?: '');\necho \$nama === '' ? 'Nama wajib diisi' : 'Halo, ' . htmlspecialchars(\$nama, ENT_QUOTES, 'UTF-8');",
+                6 => "<?php\ntry {\n  \$pdo = new PDO('mysql:host=localhost;dbname=codenexa;charset=utf8mb4', 'user', 'password');\n  echo 'Koneksi tahap {$stage} berhasil';\n} catch (Throwable \$e) { echo 'Koneksi gagal'; }",
+                7 => "<?php\nsession_start();\n\$pesan = \$_SESSION['pesan_{$stage}'] ?? null;\nif (\$pesan) { echo htmlspecialchars(\$pesan, ENT_QUOTES, 'UTF-8'); unset(\$_SESSION['pesan_{$stage}']); }",
+                8 => "<?php\n\$pdo = new PDO('mysql:host=localhost;dbname=codenexa;charset=utf8mb4', 'user', 'password');\n\$stmt = \$pdo->prepare('SELECT id, nama FROM materi WHERE tahap = ?');\n\$stmt->execute([{$stage}]);\nforeach (\$stmt->fetchAll() as \$row) echo htmlspecialchars(\$row['nama'], ENT_QUOTES, 'UTF-8');",
+                default => "<?php\nif (empty(\$_POST['csrf_token']) || !hash_equals(\$_SESSION['csrf_token'], \$_POST['csrf_token'])) { http_response_code(419); exit('Sesi tidak valid'); }\necho 'Permintaan tahap {$stage} aman';",
+            },
+            default => match ($variant) {
+                0 => "materi = {$jsLesson}\ntahap = {$stage}\nprint(f\"{tahap}. {materi}\")",
+                1 => "langkah = ['pahami', 'koding', 'uji']\nfor nomor, aktivitas in enumerate(langkah, 1): print(nomor, aktivitas)",
+                2 => "nilai = {$stage}\nprint('Lulus' if nilai >= 75 else 'Perlu latihan ulang')",
+                3 => "data = [{'nama': 'Ayu', 'nilai': {$stage}}, {'nama': 'Budi', 'nilai': {$stage}-2}]\ndata.sort(key=lambda item: item['nilai'], reverse=True)\nprint(data)",
+                4 => "def hitung(a, b={$stage}):\n    return {'jumlah': a + b, 'kali': a * b}\nprint(hitung(20))",
+                5 => "teks = input('Masukkan nama: ').strip()\nprint(f'Halo, {teks.title()}')",
+                6 => "import json\nberkas = {'tahap': {$stage}, 'judul': {$jsLesson}}\nprint(json.dumps(berkas, ensure_ascii=False))",
+                7 => "materi = {'HTML', 'CSS', 'Python', 'CSS'}\nprint(sorted(set(materi)))",
+                8 => "try:\n    angka = int(input('Masukkan angka: '))\n    print(100 // angka)\nexcept (ValueError, ZeroDivisionError) as error:\n    print(type(error).__name__)",
+                default => "from dataclasses import dataclass\n\n@dataclass\nclass Materi{$stage}:\n    judul: str\n    tahap: int = {$stage}\n\nprint(Materi{$stage}(\"{$lesson}\"))",
+            },
         };
+        $uniqueMarker = match ($language) {
+            'html' => "<!-- Tahap {$stage}: {$lesson} -->",
+            'css' => "/* Tahap {$stage}: {$lesson} */",
+            'javascript' => "// Tahap {$stage}: {$lesson}\n// Tujuan: {$objective}",
+            'python' => "# Tahap {$stage}: {$lesson}\n# Tujuan: {$objective}",
+            'php' => "<?php // Tahap {$stage}: {$lesson}\n// Tujuan: {$objective}",
+            default => "# Tahap {$stage}: {$lesson}\n# Tujuan: {$objective}",
+        };
+
         if ($stage === 50) {
             $codeExample = match ($language) {
                 'html' => '<header><nav><a href="#profil">Profil</a> <a href="#proyek">Proyek</a> <a href="#kontak">Kontak</a></nav></header>' . "\n"
@@ -682,6 +753,11 @@ final class CourseCurriculumSeeder
                 'php' => "<?php\n\$proyek = [\n    ['judul' => 'Portofolio', 'kategori' => 'Website'],\n    ['judul' => 'Daftar Belajar', 'kategori' => 'Aplikasi'],\n];\n?>\n<header><h1>Portofolio Rani</h1><nav><a href=\"#proyek\">Proyek</a> <a href=\"#kontak\">Kontak</a></nav></header>\n<main><section id=\"proyek\"><h2>Proyek pilihan</h2>\n<?php foreach (\$proyek as \$item): ?>\n  <article><h3><?= htmlspecialchars(\$item['judul'], ENT_QUOTES, 'UTF-8') ?></h3><p><?= htmlspecialchars(\$item['kategori'], ENT_QUOTES, 'UTF-8') ?></p></article>\n<?php endforeach; ?>\n</section><section id=\"kontak\"><h2>Kontak</h2><a href=\"mailto:rani@example.com\">Kirim email</a></section></main>\n<footer><p>&copy; 2026 Rani</p></footer>",
                 default => "import json\nfrom html import escape\n\nportofolio = {\n    \"nama\": \"Rani\",\n    \"proyek\": [\n        {\"judul\": \"Portofolio\", \"kategori\": \"Website\"},\n        {\"judul\": \"Daftar Belajar\", \"kategori\": \"Aplikasi\"},\n    ],\n}\n\nkartu = \"\".join(\n    f\"<article><h2>{escape(item['judul'])}</h2><p>{escape(item['kategori'])}</p></article>\"\n    for item in portofolio[\"proyek\"]\n)\nhalaman = f\"<main><h1>Portofolio {escape(portofolio['nama'])}</h1>{kartu}</main>\"\nprint(halaman)",
             };
+        }
+        if ($language === 'php') {
+            $codeExample = preg_replace('/^<\?php\s*/', $uniqueMarker . "\n", $codeExample, 1);
+        } else {
+            $codeExample = $uniqueMarker . "\n" . $codeExample;
         }
         $codeExplanation = match ($language) {
             'html' => 'Elemen section menjadi satu bagian halaman, heading memberi nama bagian, dan tautan mengarah ke latihan. Jalankan kode untuk melihat markup berubah menjadi bagian website.',

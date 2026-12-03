@@ -1,0 +1,19 @@
+Tesseract.js 6.0.1
+License: Apache-2.0
+Source: https://github.com/naptha/tesseract.js
+
+Tesseract.js-core 6.0.0
+License: Apache-2.0
+Source: https://github.com/naptha/tesseract.js-core
+
+The Apache-2.0 license text is included in LICENSE-APACHE-2.0.txt.
+The bundled JavaScript dependency notices are included in tesseract.min.js.LICENSE.txt
+and worker.min.js.LICENSE.txt.
+
+@tesseract.js-data/ind 1.0.0
+License: MIT
+Author: Balearica
+Contributors: Balearica, Jerome Wu
+Source: https://github.com/naptha/tessdata
+
+The MIT license text is included in LICENSE-MIT.txt.

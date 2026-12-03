@@ -1,5 +1,8 @@
-Options -Indexes
 DirectoryIndex index.php
+
+<IfModule mod_autoindex.c>
+    IndexIgnore *
+</IfModule>
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
@@ -11,5 +14,9 @@ DirectoryIndex index.php
 <FilesMatch "^\.|\.(env|sql|log|md|ini|lock)$">
     <IfModule mod_authz_core.c>
         Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
     </IfModule>
 </FilesMatch>

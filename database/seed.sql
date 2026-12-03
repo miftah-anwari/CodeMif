@@ -1,10 +1,10 @@
 -- ============================================================
--- CodeNexa - seed.sql  (data contoh; impor SETELAH schema.sql)
+-- CodeMif - seed.sql  (data contoh; impor SETELAH schema.sql)
 -- Tidak ada akun user/admin di sini. Admin dibuat lewat setup aman (Tahap 2).
 -- Konten pelajaran ditulis dalam Markdown dan dirender pada Tahap 4.
 -- ============================================================
-USE `codenexa_db`;
 SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
 INSERT INTO `categories` (`id`,`name`,`slug`,`description`,`icon`) VALUES
 (1,'Web Frontend','web-frontend','HTML, CSS, dan JavaScript untuk antarmuka web','layout'),
@@ -58,7 +58,8 @@ Setiap dokumen HTML memiliki kerangka: `<!DOCTYPE html>` menyatakan versi HTML5,
 - `lang="id"`: menandai bahasa halaman (berguna untuk mesin pencari dan pembaca layar).
 - `<meta charset="UTF-8">`: agar karakter Indonesia tampil benar.
 - `<title>`: teks yang tampil di tab browser.
-- `<h1>` dan `<p>`: judul utama dan paragraf.',
+- `<h1>` dan `<p>`: judul utama dan paragraf.'
+,
 'Ubah teks di dalam `<h1>` menjadi nama Anda, lalu tambahkan satu paragraf kedua tentang alasan Anda belajar coding.',
 'Buat halaman perkenalan diri sederhana berisi judul, dua paragraf, dan judul tab yang sesuai.',10,10,1),
 (2,1,'Heading, Paragraf, dan Teks','heading-paragraf-teks',
@@ -74,7 +75,8 @@ Untuk menekankan teks gunakan `<strong>` (penting) dan `<em>` (penekanan). Baris
 <p>Pelajari CSS.</p>','html',
 '- Urutan heading menciptakan kerangka dokumen yang mudah dipahami pembaca dan mesin pencari.
 - `<strong>` dan `<em>` memberi makna, bukan sekadar huruf tebal atau miring.
-- `<hr>` membuat garis pemisah antarbagian.',
+- `<hr>` membuat garis pemisah antarbagian.'
+,
 'Tulis artikel pendek dengan satu `<h1>`, dua `<h2>`, dan minimal satu kata yang diberi `<strong>`.',
 'Buat halaman "Tentang Saya" dengan struktur heading yang rapi.',10,10,1),
 (3,2,'Link dan Gambar','link-dan-gambar',
@@ -86,7 +88,8 @@ Tautan bisa mengarah ke situs lain (URL lengkap), halaman lain di situs yang sam
 <img src="logo.png" alt="Logo CodeMif" width="120">','html',
 '- `href`: alamat tujuan tautan.
 - `target="_blank"` membuka tab baru; `rel="noopener"` menjaga keamanan tab baru tersebut.
-- `alt` wajib diisi agar gambar dapat dipahami pembaca layar dan tetap bermakna jika gambar gagal dimuat.',
+- `alt` wajib diisi agar gambar dapat dipahami pembaca layar dan tetap bermakna jika gambar gagal dimuat.'
+,
 'Buat tiga tautan ke situs favorit Anda dan tambahkan satu gambar dengan teks `alt` yang deskriptif.',
 'Buat halaman "Daftar Bookmark" berisi minimal lima tautan.',12,10,1),
 (4,2,'List dan Tabel','list-dan-tabel',
@@ -106,7 +109,8 @@ Gunakan tabel hanya untuk data tabular, bukan untuk mengatur tata letak halaman.
 </table>','html',
 '- `<ol>` otomatis memberi nomor urut pada setiap `<li>`.
 - `<th>` adalah sel judul kolom, `<td>` sel data.
-- Atribut `border="1"` hanya untuk latihan; di proyek nyata gunakan CSS.',
+- Atribut `border="1"` hanya untuk latihan; di proyek nyata gunakan CSS.'
+,
 'Buat tabel jadwal belajar mingguan dengan kolom Hari dan Topik.',
 'Buat halaman roadmap belajar coding memakai satu daftar berurutan dan satu tabel.',15,15,2),
 (5,3,'Apa Itu Algoritma','apa-itu-algoritma',
@@ -121,7 +125,8 @@ Contoh sehari-hari: membuat mi instan. Didihkan air, masukkan mi, tunggu tiga me
 5. Tampilkan terbesar','text',
 '- Langkah 2 menetapkan nilai awal pembanding.
 - Langkah 3 dan 4 adalah pembandingan berurutan.
-- Hasil akhir selalu benar untuk tiga angka berapa pun.',
+- Hasil akhir selalu benar untuk tiga angka berapa pun.'
+,
 'Tulis algoritma (dalam kalimat biasa) untuk menghitung rata-rata tiga nilai ujian.',
 'Tulis algoritma untuk menentukan apakah sebuah tahun adalah tahun kabisat.',10,10,1),
 (6,3,'Percabangan dan Perulangan','percabangan-perulangan',
@@ -141,7 +146,8 @@ for (let i = 1; i <= 5; i++) {
 }','javascript',
 '- `if / else` memilih salah satu blok berdasarkan kondisi `nilai >= 75`.
 - `for` memiliki tiga bagian: inisialisasi (`let i = 1`), kondisi (`i <= 5`), dan perubahan (`i++`).
-- Perulangan berhenti saat kondisi bernilai salah.',
+- Perulangan berhenti saat kondisi bernilai salah.'
+,
 'Ubah nilai menjadi 60 dan perhatikan hasilnya. Lalu ubah perulangan agar berjalan sampai 10.',
 'Buat program yang mencetak tabel perkalian angka 7 dari 1 sampai 10.',15,15,2),
 (7,4,'Class dan Object','class-dan-object',
@@ -154,8 +160,8 @@ declare(strict_types=1);
 class Mahasiswa
 {
     public function __construct(
-        private string $nama,
-        private int $semester
+        private string \$nama,
+        private int \$semester
     ) {}
 
     public function perkenalan(): string
@@ -164,11 +170,12 @@ class Mahasiswa
     }
 }
 
-$m = new Mahasiswa("Rina", 3);
-echo $m->perkenalan();','php',
+\$m = new Mahasiswa("Rina", 3);
+echo \$m->perkenalan();','php',
 '- `private` pada parameter konstruktor membuat properti tersembunyi dari luar class (constructor promotion, PHP 8).
 - `perkenalan()` adalah method yang mengakses properti lewat `$this`.
-- `new Mahasiswa("Rina", 3)` membuat satu object dengan data tertentu.',
+- `new Mahasiswa("Rina", 3)` membuat satu object dengan data tertentu.'
+,
 'Tambahkan method `naikSemester()` yang menambah semester sebanyak satu.',
 'Buat class `Buku` dengan properti judul dan penulis, serta method untuk menampilkan deskripsinya.',20,20,1),
 (8,4,'Enkapsulasi dan Pewarisan','enkapsulasi-pewarisan',
@@ -180,32 +187,33 @@ declare(strict_types=1);
 
 class Rekening
 {
-    protected float $saldo = 0;
+    protected float \$saldo = 0;
 
-    public function setor(float $jumlah): void
+    public function setor(float \$jumlah): void
     {
-        if ($jumlah <= 0) {
+        if (\$jumlah <= 0) {
             throw new InvalidArgumentException("Jumlah harus positif");
         }
-        $this->saldo += $jumlah;
+        $this->saldo +=$jumlah;
     }
 
     public function saldo(): float
     {
-        return $this->saldo;
+        return \$this->saldo;
     }
 }
 
 class RekeningTabungan extends Rekening
 {
-    public function tambahBunga(float $persen): void
+    public function tambahBunga(float \$persen): void
     {
-        $this->saldo += $this->saldo * $persen / 100;
+        \$this->saldo += $this->saldo * $persen / 100;
     }
 }','php',
 '- `setor()` memvalidasi input sebelum mengubah saldo; inilah manfaat enkapsulasi.
 - `protected` membuat `$saldo` dapat dipakai `RekeningTabungan`, tetapi tidak dari luar.
-- `extends` membuat `RekeningTabungan` mewarisi `setor()` dan `saldo()`.',
+- `extends` membuat `RekeningTabungan` mewarisi `setor()` dan `saldo()`.'
+,
 'Tambahkan method `tarik()` yang menolak penarikan melebihi saldo.',
 'Buat class `Hewan` dan dua turunannya dengan method `bersuara()` yang berbeda.',20,20,2),
 (9,5,'Singleton dan Repository Pattern','singleton-repository',
@@ -215,20 +223,21 @@ Manfaatnya: query terkumpul di satu tempat, mudah diuji, dan perubahan database 
 '<?php
 final class CourseRepository
 {
-    public function __construct(private PDO $pdo) {}
+    public function __construct(private PDO \$pdo) {}
 
-    public function findActiveByLevel(string $level): array
+    public function findActiveByLevel(string \$level): array
     {
-        $stmt = $this->pdo->prepare(
+        $stmt =$this->pdo->prepare(
             "SELECT id, title FROM courses WHERE level = :level AND is_active = 1"
         );
         $stmt->execute([":level" => $level]);
-        return $stmt->fetchAll();
+        return \$stmt->fetchAll();
     }
 }','php',
 '- PDO diberikan lewat konstruktor (dependency injection), bukan dibuat di dalam class.
 - Prepared statement dengan parameter bernama mencegah SQL Injection.
-- Controller cukup memanggil `findActiveByLevel()` tanpa tahu detail SQL.',
+- Controller cukup memanggil `findActiveByLevel()` tanpa tahu detail SQL.'
+,
 'Tambahkan method `findBySlug(string $slug)` pada repository tersebut.',
 'Buat `UserRepository` dengan method `findByEmail` dan `create`.',25,30,1);
 
@@ -251,3 +260,5 @@ INSERT INTO `question_options` (`question_id`,`option_text`,`is_correct`,`sort_o
 
 INSERT INTO `announcements` (`title`,`body`,`is_active`,`published_at`) VALUES
 ('Selamat datang di CodeMif','Mulai perjalanan coding Anda dari kursus HTML Dasar. Selamat belajar!',1,NOW());
+
+SET FOREIGN_KEY_CHECKS = 1;

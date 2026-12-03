@@ -1,5 +1,5 @@
-USE `codenexa_db`;
 SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
 -- CODE NEXA SEED STATEMENT
 INSERT INTO `courses` (`category_id`,`title`,`slug`,`description`,`language`,`level`,`estimated_minutes`)
@@ -231,23 +231,23 @@ form.addEventListener("submit", (event) => {
            'Validasi nama dan email, lalu tampilkan pesan kesalahan yang jelas pada kolom yang bermasalah.',
            'Buat halaman daftar tugas: tambah tugas, tandai selesai, dan hapus tugas menggunakan DOM.',25,20,2
     UNION ALL SELECT 'php-native-mysql','Dasar PHP Native','Sintaks PHP dan Output HTML','sintaks-php-output',
-           'PHP dijalankan di server dan hasilnya dikirim sebagai HTML ke browser. Kode PHP ditulis di antara tag <?php dan ?>. Variabel diawali $, echo mengirim keluaran, dan titik (.) menggabungkan string.',
+           'PHP dijalankan di server dan hasilnya dikirim sebagai HTML ke browser. Kode PHP ditulis di antara tag <?php dan ?>. Variabel diawali \$, echo mengirim keluaran, dan titik (.) menggabungkan string.',
            '<?php
-$nama = "Dina";
-$jumlahMateri = 3;
-echo "<h1>Halo, " . htmlspecialchars($nama, ENT_QUOTES, "UTF-8") . "</h1>";
-echo "<p>Materi: " . $jumlahMateri . "</p>";',
+\$nama = "Dina";
+\$jumlahMateri = 3;
+echo "<h1>Halo, " . htmlspecialchars(\$nama, ENT_QUOTES, "UTF-8") . "</h1>";
+echo "<p>Materi: " . \$jumlahMateri . "</p>";',
            'php','htmlspecialchars mengubah karakter khusus agar input tidak ditafsirkan sebagai HTML saat ditampilkan.',
            'Buat halaman PHP yang menampilkan nama dan tiga tujuan belajar dengan keluaran HTML yang aman.',
            'Buat halaman perkenalan PHP dan jalankan melalui server lokal, bukan membuka file langsung di browser.',15,10,1
     UNION ALL SELECT 'php-native-mysql','Dasar PHP Native','Kondisi, Perulangan, dan Array','php-kondisi-array',
            'PHP memiliki if/else, foreach, dan array asosiatif. foreach memudahkan membaca setiap item. Selalu periksa tipe data dan berikan nilai default yang masuk akal untuk mencegah peringatan saat data belum tersedia.',
            '<?php
-$materi = ["HTML", "CSS", "PHP"];
+\$materi = ["HTML", "CSS", "PHP"];
 
-foreach ($materi as $nomor => $judul) {
-    echo "<p>" . ($nomor + 1) . ". "
-        . htmlspecialchars($judul, ENT_QUOTES, "UTF-8")
+foreach (\$materi as $nomor =>$judul) {
+    echo "<p>" . (\$nomor + 1) . ". "
+        . htmlspecialchars(\$judul, ENT_QUOTES, "UTF-8")
         . "</p>";
 }',
            'php','Array berisi daftar materi. foreach mengambil indeks dan nilai pada setiap iterasi.',
@@ -257,13 +257,12 @@ foreach ($materi as $nomor => $judul) {
            'Form HTML biasanya mengirim data dengan GET atau POST. Baca POST untuk data yang mengubah keadaan, validasi setiap nilai di server, dan jangan pernah menganggap validasi browser cukup. Trim spasi dan batasi panjang input.',
            '<?php
 $nama = trim((string)($_POST["nama"] ?? ""));
-$errors = [];
+\$errors = [];
 
-if ($nama === "" || mb_strlen($nama) > 100) {
-    $errors[] = "Nama wajib diisi (maksimal 100 karakter).";
+if (\$nama === "" || mb_strlen($nama) > 100) {$errors[] = "Nama wajib diisi (maksimal 100 karakter).";
 }
 
-if (!$errors) {
+if (!\$errors) {
     echo "Data siap diproses.";
 }',
            'php','Null coalescing ?? memberi nilai default bila input belum dikirim. Casting string dan trim menormalkan input.',
@@ -272,9 +271,9 @@ if (!$errors) {
     UNION ALL SELECT 'php-native-mysql','Form dan Pengolahan Data','Fungsi dan Pemisahan File','fungsi-include-php',
            'Fungsi membuat logika bisa digunakan ulang dan lebih mudah diuji. Pisahkan konfigurasi dan fungsi umum dari tampilan. Gunakan require_once untuk memuat file penting tepat satu kali, dan gunakan nama fungsi yang menjelaskan tugasnya.',
            '<?php
-function formatNama(string $nama): string
+function formatNama(string \$nama): string
 {
-    return mb_convert_case(trim($nama), MB_CASE_TITLE, "UTF-8");
+    return mb_convert_case(trim(\$nama), MB_CASE_TITLE, "UTF-8");
 }
 
 echo htmlspecialchars(formatNama("budi santoso"), ENT_QUOTES, "UTF-8");',
@@ -284,26 +283,26 @@ echo htmlspecialchars(formatNama("budi santoso"), ENT_QUOTES, "UTF-8");',
     UNION ALL SELECT 'php-native-mysql','MySQL, PDO, dan CRUD','Koneksi PDO dan Prepared Statement','pdo-prepared-statement',
            'PDO menyediakan akses database yang konsisten. Gunakan prepared statement untuk memisahkan query dari input pengguna sehingga input tidak dapat mengubah struktur SQL. Simpan kredensial di konfigurasi server, bukan di file publik.',
            '<?php
-$pdo = new PDO($dsn, $username, $password, [
+$pdo = new PDO($dsn, $username,$password, [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
 
-$stmt = $pdo->prepare("SELECT id, name FROM students WHERE email = ?");
+$stmt =$pdo->prepare("SELECT id, name FROM students WHERE email = ?");
 $stmt->execute([$email]);
-$student = $stmt->fetch();',
+$student =$stmt->fetch();',
            'php','Parameter ? dikirim terpisah dari query. Jangan menyusun query dengan menggabungkan input pengguna.',
            'Buat pencarian peserta berdasarkan email memakai prepared statement dan tangani hasil tidak ditemukan.',
            'Hubungkan halaman peserta ke MySQL menggunakan PDO dan konfigurasi koneksi yang tidak dipublikasikan.',25,20,1
     UNION ALL SELECT 'php-native-mysql','MySQL, PDO, dan CRUD','CRUD dan Proyek Akhir','crud-proyek-php',
            'CRUD berarti Create, Read, Update, Delete. Gunakan query terpisah untuk setiap operasi dan validasi ID sebelum mengubah data. Untuk perubahan yang terdiri dari beberapa query, gunakan transaksi agar semua perubahan berhasil atau seluruhnya dibatalkan.',
            '<?php
-$stmt = $pdo->prepare("INSERT INTO students (name, email) VALUES (?, ?)");
-$stmt->execute([$nama, $email]);
+$stmt =$pdo->prepare("INSERT INTO students (name, email) VALUES (?, ?)");
+\$stmt->execute([$nama,$email]);
 
-$stmt = $pdo->prepare("SELECT id, name, email FROM students ORDER BY id DESC");
-$stmt->execute();
-$students = $stmt->fetchAll();',
+$stmt =$pdo->prepare("SELECT id, name, email FROM students ORDER BY id DESC");
+\$stmt->execute();
+$students =$stmt->fetchAll();',
            'php','Nilai pengguna tetap dikirim lewat parameter. Untuk update dan delete, validasi ID lalu gunakan prepared statement juga.',
            'Implementasikan tambah, daftar, ubah, dan hapus peserta; tampilkan konfirmasi sebelum menghapus.',
            'Bangun aplikasi daftar peserta kursus dengan CRUD, validasi server, prepared statement, dan tampilan kosong yang informatif.',30,25,2
@@ -314,3 +313,5 @@ WHERE NOT EXISTS (
     SELECT 1 FROM `lessons` existing
     WHERE existing.module_id=m.id AND existing.slug=l.slug
 );
+
+SET FOREIGN_KEY_CHECKS = 1;

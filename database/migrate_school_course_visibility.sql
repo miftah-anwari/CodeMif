@@ -1,5 +1,3 @@
-USE `codenexa_db`;
-
 CREATE TABLE IF NOT EXISTS `school_course_visibility` (
   `school_id`  INT UNSIGNED NOT NULL,
   `course_id`  INT UNSIGNED NOT NULL,

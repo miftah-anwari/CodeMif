@@ -1,5 +1,3 @@
-USE `codenexa_db`;
-
 CREATE TABLE IF NOT EXISTS `schools` (
   `id`         INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `name`       VARCHAR(160) NOT NULL,

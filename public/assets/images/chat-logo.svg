@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Logo Chat">
+  <rect width="600" height="600" rx="120" fill="#EAF5E4"/>
+  <path d="M170 230h210c48 0 87 39 87 87v95c0 48-39 87-87 87H252l-82 78v-78h-13c-48 0-87-39-87-87v-95c0-48 39-87 87-87h13Z" fill="#FFFFFF" stroke="#111827" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M260 150h170c48 0 87 39 87 87v112c0 44-33 81-76 86l-1 77-74-77h-106" fill="#FFFFFF" stroke="#111827" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M138 312h258M138 380h258M138 448h258" fill="none" stroke="#111827" stroke-width="28" stroke-linecap="round"/>
+</svg>

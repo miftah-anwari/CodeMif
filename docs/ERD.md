@@ -3,6 +3,11 @@
 ```mermaid
 erDiagram
     categories ||--o{ courses : "memiliki"
+    schools ||--o{ school_grade_promotions : "menjalankan kenaikan kelas"
+    users ||--o{ school_grade_promotions : "memproses"
+    schools ||--o{ school_student_grade_history : "menyimpan riwayat"
+    users ||--o{ school_student_grade_history : "memiliki riwayat kelas"
+    school_classes ||--o{ school_student_grade_history : "kelas sebelumnya"
     users ||--o{ courses : "membuat (created_by)"
     courses ||--o{ modules : "berisi"
     modules ||--o{ lessons : "berisi"
@@ -35,7 +40,9 @@ erDiagram
 | Tabel | Fungsi |
 |---|---|
 | `categories` | Kategori kursus (Web Frontend, Backend, dst). |
-| `users` | Akun: identitas, hash password, role (`user`/`admin`), status, preferensi, XP, level, streak. |
+| `users` | Akun dan progres belajar; tingkat sekolah (`grade_level`) serta status pendidikan (`school_student_status`) terpisah dari status login. |
+| `school_grade_promotions` | Catatan proses kenaikan tahunan per sekolah; satu tahun ajaran hanya dapat diproses sekali. |
+| `school_student_grade_history` | Riwayat tingkat dan kelas siswa per tahun ajaran, termasuk tingkat sebelum dipromosikan. |
 | `courses` | Kursus: kategori, level, bahasa, durasi, status aktif. |
 | `modules` | Bagian dalam kursus, diurutkan `sort_order`. |
 | `lessons` | Pelajaran: teori, contoh kode, penjelasan, latihan, tugas proyek, durasi, XP. |
@@ -58,6 +65,7 @@ erDiagram
 
 ## Aturan ON DELETE
 - Data milik user (progres, jawaban, proyek, notifikasi) dihapus otomatis saat user dihapus (`CASCADE`), sehingga fitur hapus akun bersih.
+- Riwayat kelas mengikuti kebijakan penghapusan akun dan sekolah (`CASCADE`); kelas yang dihapus hanya mengosongkan referensi kelas pada riwayat (`SET NULL`).
 - `courses.category_id` memakai `RESTRICT`: kategori yang masih dipakai tidak bisa dihapus.
 - Kolom `created_by`, `last_lesson_id`, `quizzes.lesson_id`, dan `user_answers.option_id` memakai `SET NULL` agar riwayat tidak ikut hilang.
 - Semua relasi memakai `ON UPDATE CASCADE`.

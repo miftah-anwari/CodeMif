@@ -1,15 +1,12 @@
 -- ============================================================
--- CodeNexa - schema.sql
--- Database : codenexa_db
+-- CodeMif - schema.sql (Optimized & Cleaned)
+-- Database : import into the database selected in phpMyAdmin
 -- Engine   : InnoDB | Charset: utf8mb4
--- Cara pakai: impor lewat phpMyAdmin, lalu impor seed.sql
+-- Cara pakai: pilih database tujuan di phpMyAdmin, lalu impor schema.sql dan seed.sql
 -- ============================================================
 
-CREATE DATABASE IF NOT EXISTS `codenexa_db`
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `codenexa_db`;
-
 SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
 -- 1. categories ------------------------------------------------
 CREATE TABLE IF NOT EXISTS `categories` (
@@ -53,30 +50,31 @@ CREATE TABLE IF NOT EXISTS `school_classes` (
 
 -- 2. users -----------------------------------------------------
 CREATE TABLE IF NOT EXISTS `users` (
-  `id`                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `full_name`           VARCHAR(120) NOT NULL,
-  `username`            VARCHAR(40)  NOT NULL,
-  `email`               VARCHAR(190) NOT NULL,
-  `password_hash`       VARCHAR(255) NOT NULL,
-  `role`                ENUM('user','admin','super_admin','school_admin') NOT NULL DEFAULT 'user',
+  `id`                   INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `full_name`            VARCHAR(120) NOT NULL,
+  `username`             VARCHAR(40)  NOT NULL,
+  `email`                VARCHAR(190) NOT NULL,
+  `password_hash`        VARCHAR(255) NOT NULL,
+  `role`                 ENUM('user','admin','super_admin','school_admin') NOT NULL DEFAULT 'user',
   `must_change_password` TINYINT(1) NOT NULL DEFAULT 0,
-  `school_id`           INT UNSIGNED NULL,
-  `class_id`            INT UNSIGNED NULL,
+  `school_id`            INT UNSIGNED NULL,
+  `class_id`             INT UNSIGNED NULL,
   `grade_level`          ENUM('X','XI','XII') NULL,
-  `status`              ENUM('active','suspended') NOT NULL DEFAULT 'active',
-  `avatar`              VARCHAR(255) NULL,
-  `bio`                 VARCHAR(500) NULL,
-  `theme`               ENUM('dark','light') NOT NULL DEFAULT 'dark',
-  `email_notifications` TINYINT(1)   NOT NULL DEFAULT 1,
-  `daily_goal_minutes`  SMALLINT UNSIGNED NOT NULL DEFAULT 30,
-  `xp`                  INT UNSIGNED NOT NULL DEFAULT 0,
-  `level`               SMALLINT UNSIGNED NOT NULL DEFAULT 1,
-  `streak_current`      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-  `streak_longest`      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
-  `last_activity_date`  DATE NULL,
-  `last_login_at`       DATETIME NULL,
-  `created_at`          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at`          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `school_student_status` ENUM('enrolled','graduated') NOT NULL DEFAULT 'enrolled',
+  `status`               ENUM('active','suspended') NOT NULL DEFAULT 'active',
+  `avatar`               VARCHAR(255) NULL,
+  `bio`                  VARCHAR(500) NULL,
+  `theme`                ENUM('dark','light') NOT NULL DEFAULT 'dark',
+  `email_notifications`  TINYINT(1)   NOT NULL DEFAULT 1,
+  `daily_goal_minutes`   SMALLINT UNSIGNED NOT NULL DEFAULT 30,
+  `xp`                   INT UNSIGNED NOT NULL DEFAULT 0,
+  `level`                SMALLINT UNSIGNED NOT NULL DEFAULT 1,
+  `streak_current`       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `streak_longest`       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  `last_activity_date`   DATE NULL,
+  `last_login_at`        DATETIME NULL,
+  `created_at`           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at`           TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_users_email` (`email`),
   UNIQUE KEY `uq_users_username` (`username`),
@@ -87,6 +85,42 @@ CREATE TABLE IF NOT EXISTS `users` (
   CONSTRAINT `fk_users_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`)
     ON DELETE SET NULL ON UPDATE CASCADE,
   CONSTRAINT `fk_users_school_class` FOREIGN KEY (`class_id`) REFERENCES `school_classes` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `school_grade_promotions` (
+  `id`                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `school_id`           INT UNSIGNED NOT NULL,
+  `academic_year`       CHAR(9) NOT NULL,
+  `promoted_by`         INT UNSIGNED NULL,
+  `x_promoted_count`    INT UNSIGNED NOT NULL DEFAULT 0,
+  `xi_promoted_count`   INT UNSIGNED NOT NULL DEFAULT 0,
+  `xii_graduated_count` INT UNSIGNED NOT NULL DEFAULT 0,
+  `created_at`          TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_school_grade_promotions_year` (`school_id`, `academic_year`),
+  CONSTRAINT `fk_school_grade_promotions_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_school_grade_promotions_admin` FOREIGN KEY (`promoted_by`) REFERENCES `users` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `school_student_grade_history` (
+  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `school_id`     INT UNSIGNED NOT NULL,
+  `user_id`       INT UNSIGNED NOT NULL,
+  `class_id`      INT UNSIGNED NULL,
+  `grade_level`   ENUM('X','XI','XII') NOT NULL,
+  `academic_year` CHAR(9) NOT NULL,
+  `recorded_at`   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_school_student_grade_history_year` (`user_id`, `academic_year`),
+  KEY `idx_school_student_grade_history_school_year` (`school_id`, `academic_year`),
+  CONSTRAINT `fk_school_student_grade_history_school` FOREIGN KEY (`school_id`) REFERENCES `schools` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_school_student_grade_history_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_school_student_grade_history_class` FOREIGN KEY (`class_id`) REFERENCES `school_classes` (`id`)
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -173,14 +207,14 @@ CREATE TABLE IF NOT EXISTS `lessons` (
 
 -- 6. enrollments -----------------------------------------------
 CREATE TABLE IF NOT EXISTS `enrollments` (
-  `id`             INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `user_id`        INT UNSIGNED NOT NULL,
-  `course_id`      INT UNSIGNED NOT NULL,
-  `status`         ENUM('active','completed') NOT NULL DEFAULT 'active',
-  `last_lesson_id` INT UNSIGNED NULL,
+  `id`               INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`          INT UNSIGNED NOT NULL,
+  `course_id`        INT UNSIGNED NOT NULL,
+  `status`           ENUM('active','completed') NOT NULL DEFAULT 'active',
+  `last_lesson_id`   INT UNSIGNED NULL,
   `last_activity_at` DATETIME NULL,
-  `enrolled_at`    TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `completed_at`   DATETIME NULL,
+  `enrolled_at`      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `completed_at`     DATETIME NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_enrollments_user_course` (`user_id`, `course_id`),
   KEY `idx_enrollments_course` (`course_id`),
@@ -430,11 +464,11 @@ CREATE TABLE IF NOT EXISTS `notifications` (
 
 -- 20. login_attempts -------------------------------------------
 CREATE TABLE IF NOT EXISTS `login_attempts` (
-  `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `identifier`    VARCHAR(190) NOT NULL COMMENT 'email atau username yang dicoba',
-  `ip_address`    VARCHAR(45)  NOT NULL,
-  `was_successful` TINYINT(1)  NOT NULL DEFAULT 0,
-  `attempted_at`  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `id`             INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `identifier`     VARCHAR(190) NOT NULL COMMENT 'email atau username yang dicoba',
+  `ip_address`     VARCHAR(45)  NOT NULL,
+  `was_successful` TINYINT(1)   NOT NULL DEFAULT 0,
+  `attempted_at`   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `idx_attempts_identifier_time` (`identifier`, `attempted_at`),
   KEY `idx_attempts_ip_time` (`ip_address`, `attempted_at`)
@@ -455,3 +489,5 @@ CREATE TABLE IF NOT EXISTS `announcements` (
   CONSTRAINT `fk_announcements_creator` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`)
     ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+SET FOREIGN_KEY_CHECKS = 1;

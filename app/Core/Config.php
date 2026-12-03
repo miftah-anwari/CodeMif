@@ -22,6 +22,10 @@ final class Config
 
         if (!isset(self::$cache[$file])) {
             $path = BASE_PATH . '/config/' . $file . '.php';
+            if (!is_file($path)) {
+                $alt = dirname(__DIR__, 2) . '/config/' . $file . '.php';
+                if (is_file($alt)) $path = $alt;
+            }
             self::$cache[$file] = is_file($path) ? (array) require $path : [];
         }
 

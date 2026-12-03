@@ -1,9 +1,14 @@
 .env
+check.php
+database/codenexa_full_dump.sql
+storage/cacert.pem
 storage/logs/*
 !storage/logs/.gitkeep
 public/uploads/*
 !public/uploads/.gitkeep
+public/assets/uploads/
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+tmp_*

@@ -1,5 +1,3 @@
-USE `codenexa_db`;
-
 ALTER TABLE `lesson_progress`
   MODIFY `status` ENUM('in_progress','pending','completed','rejected') NOT NULL DEFAULT 'in_progress';
 
